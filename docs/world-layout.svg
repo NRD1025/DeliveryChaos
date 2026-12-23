@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 30 560 345" width="1400" height="862" font-family="Segoe UI, Arial, sans-serif" font-size="7" fill="#1d2b36">
+  <title>Delivery Chaos: top-down layout of the headquarters and Starter Island (1 unit = 1 stud)</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3261e"/></marker>
+    <marker id="move" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a3b8f"/></marker>
+    <pattern id="planks" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#dcc49a"/><path d="M0 0H3" stroke="#7a5f36" stroke-width=".7"/></pattern>
+    <!-- Checkpoint gate: two posts, an open dashed line and a flag; 16 studs wide -->
+    <g id="gate"><path d="M0 -8V8" stroke="#0b5f56" stroke-width="1.4" stroke-dasharray="2 1.5"/><rect x="-2" y="-10.500" width="4" height="4" fill="#0b5f56"/><rect x="-2" y="6.500" width="4" height="4" fill="#0b5f56"/></g>
+    <g id="flag"><path d="M0 0V-10" stroke="#0b5f56" stroke-width="1.2"/><path d="M0 -10L8 -7.500L0 -5Z" fill="#0b5f56"/></g>
+  </defs>
+  <rect x="0" y="30" width="560" height="345" fill="#cfe8f3"/>
+
+  <!-- Land -->
+  <g fill="#e9e2c4" stroke="#8c8263" stroke-width="1">
+    <rect x="8" y="45" width="122" height="155" rx="14"/>
+    <path d="M180 85H540V170H485L470 145H180Z"/>
+    <path d="M490 210H540V272H345L310 345L240 350L232 300L275 262L315 232H490Z"/>
+  </g>
+  <!-- Path surface at its clear width -->
+  <g fill="none" stroke="#faf6e8" stroke-linejoin="round">
+    <path d="M230 120H360" stroke-width="24"/><path d="M360 120H480L510 160" stroke-width="16"/>
+    <path d="M510 220V250H440" stroke-width="14"/><path d="M440 250H320L272 314" stroke-width="16"/>
+  </g>
+
+  <!-- Headquarters (Phase 3) -->
+  <g fill="#c9a877" stroke="#7a5f36" stroke-width=".8"><rect x="128" y="112" width="54" height="16"/></g>
+  <text x="155" y="100" text-anchor="middle">Footbridge</text><text x="155" y="108" text-anchor="middle" font-size="6">(Phase 3)</text>
+  <text x="8" y="41" font-size="8.500" font-weight="700">COURIER HEADQUARTERS (Phase 3)</text>
+  <circle cx="69" cy="122" r="24" fill="#f7f3e3" stroke="#8c8263"/>
+  <g stroke="#1f4e6b" stroke-width="1" fill="#9cc7de"><rect x="42" y="54" width="54" height="24"/><rect x="100" y="94" width="20" height="8"/></g>
+  <g stroke="#6b6b6b" stroke-width="1" stroke-dasharray="3 2" fill="#f4f4f4">
+    <rect x="14" y="84" width="24" height="18"/><rect x="14" y="114" width="20" height="16"/><rect x="14" y="152" width="30" height="24"/>
+    <rect x="52" y="160" width="34" height="24"/><rect x="96" y="140" width="28" height="22"/><rect x="100" y="176" width="14" height="38"/>
+  </g>
+  <g font-weight="700" text-anchor="middle" font-size="9">
+    <text x="69" y="69">A</text><text x="110" y="101" font-size="8">B</text><text x="69" y="141">C</text>
+    <text x="26" y="96">D</text><text x="24" y="125">E</text><text x="29" y="167">F</text>
+    <text x="69" y="175">G</text><text x="110" y="154">H</text><text x="107" y="192">I</text>
+  </g>
+  <circle cx="69" cy="120" r="4" fill="#2e7d32"/><path d="M76 116L84 120L76 124Z" fill="#2e7d32"/>
+
+  <text x="330" y="78" text-anchor="middle" font-size="9" font-weight="700">STARTER ISLAND (Phase 1)</text>
+  <text x="330" y="195" text-anchor="middle" font-size="9" font-style="italic" fill="#2b6178">Bay (water: return to recovery point)</text>
+
+  <!-- 1 Gap: ditch and exit ramp -->
+  <rect x="402" y="85" width="5" height="60" fill="#5b4320"/><path d="M402 85V145M407 85V145" stroke="#2f2210" stroke-width="1"/>
+  <path d="M384 131H402V141H384Z" fill="#c9a877" stroke="#7a5f36" stroke-width=".7"/><path d="M399 133L396 136L399 139M394 133L391 136L394 139M389 133L386 136L389 139" fill="none" stroke="#5b4320" stroke-width="1"/>
+  <text x="380" y="138" text-anchor="end" font-size="6">Ramp out</text>
+
+  <!-- 2 Platform: landings, end positions, platform -->
+  <g fill="url(#planks)" stroke="#7a5f36" stroke-width="1"><rect x="500" y="160" width="20" height="10"/><rect x="500" y="210" width="20" height="10"/></g>
+  <g fill="none" stroke="#4a3b8f" stroke-width=".8" stroke-dasharray="2 1.500"><rect x="502" y="170" width="16" height="16"/><rect x="502" y="194" width="16" height="16"/></g>
+  <rect x="502" y="182" width="16" height="16" fill="#b9a9e6" stroke="#4a3b8f" stroke-width="1.2"/>
+  <path d="M523 173V207" stroke="#4a3b8f" stroke-width="1.200" marker-start="url(#move)" marker-end="url(#move)"/>
+
+  <!-- 3 Sweeping bar: swing area, waiting area, bar -->
+  <path d="M405 240L422.300 250A20 20 0 0 1 387.700 250Z" fill="#b9a9e6" fill-opacity=".6" stroke="#4a3b8f" stroke-width=".7" stroke-dasharray="2 1.500"/>
+  <rect x="425" y="243" width="11" height="14" fill="#d5ecd0" stroke="#2e7d32" stroke-width=".8"/>
+
+  <!-- Suggested route -->
+  <path d="M230 120H480L510 160V165" fill="none" stroke="#b3261e" stroke-width="2"/>
+  <path d="M510 165V215" fill="none" stroke="#b3261e" stroke-width="1.600" stroke-dasharray="4 3"/>
+  <path d="M510 215V250H320L272 314" fill="none" stroke="#b3261e" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M405 240L413 258.300" stroke="#4a3b8f" stroke-width="3.500" stroke-linecap="round"/><circle cx="405" cy="240" r="2.800" fill="#fff" stroke="#4a3b8f" stroke-width="1.500"/>
+
+  <circle cx="209" cy="99" r="4" fill="#2e7d32"/><path d="M212.500 107.500L218 108L217.500 102.500Z" fill="#2e7d32"/>
+  <rect x="226" y="116" width="8" height="8" fill="#d98a29" stroke="#6b3f0a"/>
+  <text x="186" y="93">Courier Depot</text><text x="230" y="140" text-anchor="middle">Package</text>
+  <circle cx="262" cy="328" r="9" fill="#fff" stroke="#b3261e" stroke-width="2.500"/><circle cx="262" cy="328" r="3" fill="#b3261e"/>
+  <rect x="266" y="308" width="12" height="12" fill="none" stroke="#2e7d32" stroke-width="1.600"/>
+  <text x="283" y="322">Door area</text><text x="262" y="345" text-anchor="middle">Lighthouse</text>
+
+  <!-- Optional checkpoints -->
+  <use href="#gate" transform="translate(450 120)"/><use href="#flag" x="450" y="110"/>
+  <use href="#gate" transform="translate(510 222) rotate(90)"/><use href="#flag" x="520.500" y="220"/>
+  <use href="#gate" transform="translate(380 250)"/><use href="#flag" x="380" y="240"/>
+  <g font-weight="700" fill="#0b5f56"><text x="450" y="138" text-anchor="middle">CP1</text><text x="524" y="227">CP2</text><text x="380" y="268" text-anchor="middle">CP3</text></g>
+
+  <g text-anchor="middle">
+    <text x="295" y="104">Street (130)</text>
+    <text x="398" y="100" text-anchor="end" font-weight="700">1 Gap (90)</text>
+    <text x="500" y="110">Harbour path (80)</text>
+    <text x="466" y="241">Market lane (100)</text>
+    <text x="426" y="228" font-weight="700">3 Sweeping bar (60)</text>
+  </g>
+  <text x="494" y="193" text-anchor="end" font-weight="700">2 Platform (60)</text>
+  <text x="299" y="289" font-size="6.500">Slope (140)</text>
+
+  <!-- Obstacle close-ups -->
+  <g fill="#fff" stroke="#8c8263" stroke-width=".8"><rect x="351" y="279" width="66" height="90" rx="3"/><rect x="420" y="279" width="66" height="90" rx="3"/><rect x="489" y="279" width="66" height="90" rx="3"/></g>
+  <g font-weight="700" font-size="6"><text x="355" y="288">1 Gap (side view)</text><text x="424" y="288">2 Platform (top)</text><text x="493" y="288">3 Sweeper (top)</text></g>
+  <g font-size="5.500">
+    <path d="M354 322H385V346H398V322H414V353H354Z" fill="#cbb98a" stroke="#5b4320" stroke-width=".8"/>
+    <path d="M385 346L362 322" stroke="#fff" stroke-width="1.500" stroke-dasharray="3 1.500"/>
+    <path d="M379 319Q391.500 298 404 319" fill="none" stroke="#b3261e" stroke-width="1.300" marker-end="url(#arrow)"/>
+    <text x="391.500" y="303" text-anchor="middle">Jump 5 studs</text><text x="384" y="362" text-anchor="middle">Ramp leads back out</text>
+
+    <rect x="424" y="292" width="30" height="68" fill="#cfe8f3"/>
+    <g fill="url(#planks)" stroke="#7a5f36" stroke-width=".8"><rect x="424" y="292" width="30" height="11"/><rect x="424" y="349" width="30" height="11"/></g>
+    <g fill="none" stroke="#4a3b8f" stroke-width=".8" stroke-dasharray="2 1.500"><rect x="430" y="303" width="18" height="18"/><rect x="430" y="331" width="18" height="18"/></g>
+    <rect x="430" y="317" width="18" height="18" fill="#b9a9e6" stroke="#4a3b8f"/>
+    <path d="M451 306V346" stroke="#4a3b8f" stroke-width="1" marker-start="url(#move)" marker-end="url(#move)"/>
+    <text x="457" y="300">Landing</text><text x="457" y="322">40 studs</text><text x="457" y="329">of water</text><text x="457" y="357">Landing</text>
+
+    <rect x="492" y="305" width="60" height="32" fill="#faf6e8" stroke="#8c8263" stroke-width=".6"/>
+    <path d="M515 303L539.200 317A28 28 0 0 1 490.800 317Z" fill="#b9a9e6" fill-opacity=".6" stroke="#4a3b8f" stroke-width=".7" stroke-dasharray="2 1.500"/>
+    <path d="M515 303L525 329" stroke="#4a3b8f" stroke-width="4" stroke-linecap="round"/><circle cx="515" cy="303" r="3" fill="#fff" stroke="#4a3b8f" stroke-width="1.500"/>
+    <rect x="541" y="307" width="10" height="28" fill="#d5ecd0" stroke="#2e7d32" stroke-width=".8"/>
+    <text x="552" y="301" text-anchor="end">Wait here</text><text x="522" y="347" text-anchor="middle">Bar swings across</text><text x="522" y="354" text-anchor="middle">the lane, slowly</text>
+  </g>
+
+  <!-- Key -->
+  <g font-size="6.500">
+    <rect x="8" y="222" width="212" height="146" rx="4" fill="#fff" stroke="#8c8263" stroke-width=".8"/>
+    <text x="14" y="233" font-weight="700" font-size="7.500">Headquarters</text>
+    <text x="14" y="244">A  Courier HQ building</text><text x="14" y="254">B  Delivery Board</text><text x="14" y="264">C  Social Plaza and spawn</text>
+    <text x="14" y="274">D  Customization Shop</text><text x="14" y="284">E  Leaderboards</text>
+    <text x="112" y="244">F  Vehicle Garage</text><text x="112" y="254">G  Event Area</text><text x="112" y="264">H  Training Corner</text><text x="112" y="274">I  Island Travel Terminal</text>
+    <text x="14" y="299" font-weight="700" font-size="7.500">Symbols</text>
+    <rect x="14" y="304" width="12" height="7" fill="#9cc7de" stroke="#1f4e6b"/><text x="31" y="310">HQ building, Phase 3</text>
+    <rect x="112" y="304" width="12" height="7" fill="#f4f4f4" stroke="#6b6b6b" stroke-dasharray="3 2"/><text x="129" y="310">Reserved space</text>
+    <circle cx="20" cy="321" r="3.500" fill="#2e7d32"/><text x="31" y="323">Spawn, arrow = facing</text>
+    <use href="#gate" transform="translate(118 321) rotate(90) scale(.6)"/><use href="#flag" transform="translate(124 319.500) scale(.6)"/><text x="132" y="323">Optional checkpoint</text>
+    <path d="M14 333H26" stroke="#b3261e" stroke-width="2"/><text x="31" y="335">Suggested route</text>
+    <rect x="112" y="329" width="12" height="7" fill="none" stroke="#2e7d32" stroke-width="1.600"/><text x="129" y="335">Delivery zone</text>
+    <rect x="14" y="341" width="12" height="7" fill="#b9a9e6" stroke="#4a3b8f"/><text x="31" y="347">Moving obstacle</text>
+    <text x="112" y="347">(90) = length in studs</text>
+    <path d="M14 359H114M14 356V362M114 356V362" stroke="#1d2b36" fill="none"/><text x="119" y="361">100 studs (main map)</text>
+  </g>
+  <g transform="translate(540 50)" text-anchor="middle"><path d="M0 -12L5 4L0 1L-5 4Z"/><text y="13" font-weight="700">N</text></g>
+</svg>
