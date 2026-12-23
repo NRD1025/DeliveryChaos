@@ -1,6 +1,6 @@
 # Technical Blueprint: First Playable Delivery
 
-**Status:** Revised technical proposal after independent review; not approved, not implemented, not tested. | **Version:** 0.4 | **Date:** 23 December 2026
+**Status:** Revised technical proposal after final clarification; awaiting approval; not implemented; not tested. | **Version:** 0.5 | **Date:** 23 December 2026
 **Follows:** [MASTER_PLAN.md](MASTER_PLAN.md), [FIRST_DELIVERY_SPEC.md](FIRST_DELIVERY_SPEC.md) 0.4 and [WORLD_LAYOUT.md](WORLD_LAYOUT.md) 0.3. If they conflict with this document, they win.
 
 This describes how the first delivery will work. It contains no scripts, and nothing here has been tested in Studio.
@@ -37,7 +37,7 @@ These are **CONFIRMED**. Everything from section 2 onward is **PROPOSED** and aw
 |---|---|
 | **ContractService** | Starting, tracking, completing and ending a delivery; the timer; delivery checks |
 | **PackageService** | Who holds the package, pickup, drop, knock-loose and network ownership |
-| **RecoveryService** | Checkpoints, water, out-of-bounds, Return Package and the recovery count |
+| **RecoveryService** | Checkpoints, water, out-of-bounds, Return Package, the recovery count, and loading characters at the right spawn |
 | **ObstacleService** | Moving platform and sweeping bar |
 | **RewardService** | Stars and session-only coins |
 
@@ -388,24 +388,45 @@ The player keeps their current character. Reloading it would also clear their in
 
 | Step | What the server does | Limit |
 |---|---|---|
-| **1. Protect** | If the player is already being recovered, stop. Otherwise raise the player recovery number, release any package, and anchor the character's root part. Water checks and pickups are off for this player | Immediate |
+| **1. Protect** | If the player is already being recovered, ignore the new trigger, unless it is Deliver again, which replaces the current recovery. Raise the player recovery number, release any package, and anchor the character's root part. Water checks and pickups are off for this player | Immediate |
 | **2. Request** | Ask Roblox to load the area around the recovery point, always with a time limit | 3 s |
-| **3. Check again** | Same player, same living character, same recovery number and same contract. If not, stop | None |
+| **3. Check again** | Same player, same living character and same recovery number. If not, stop: a newer recovery or a new character has taken over. Then read the player's **current** recovery point, in case the contract changed | None |
 | **4. Move** | Stop all movement and place the still-anchored character on the return spot, using `PivotTo()` [Doc 21] | Immediate |
-| **5. Confirm** | Wait until the player's device reports that the ground there has loaded and Roblox does not show the player as paused | 5 s |
-| **6. Release** | Check again as in step 3. Unanchor, clear any speed and give the character back to its player | Immediate |
-| **7. Resume** | Turn water checks and pickups back on once the server has seen the player near the return spot for two checks in a row, or after 1 s | 1 s |
+| **5. Wait for the device** | Ask the player's device whether the ground there has loaded. Continue when it says yes and is not paused, or when time runs out | 5 s |
+| **6. Check and release** | Repeat step 3, then make the server's own safety check below. If it passes, unanchor, clear any speed and give the character back to its player | Immediate |
+| **7. Watch** | Turn water checks and pickups back on once the server sees the player near the return spot for two checks in a row. If the player is instead clearly below it, about 3 studs or more [Test], start again from step 1 without counting a recovery | 1 s |
 
-**Why this is safe**
-- An anchored character cannot fall or be pushed, and belongs to the server [Doc 1]. Anchoring the root part holds the whole body [Doc 2].
+**No one is left frozen.** Only a newer recovery, a new character or the player leaving can stop a recovery early. A contract change alone never does. It only changes where the player is sent, because stopping there would leave the character anchored.
+
+**Who decides.** The server alone decides when a recovery is complete. The device's answer can only shorten the wait in step 5. It is **never proof that the spot is safe**, and it has no effect on the package, the recovery count or the contract.
+
+**The server's safety check (step 6).** This is the same whether or not the device answered. Using its own copy of the world, the server confirms that:
+- the character is at the player's current return spot;
+- there is solid ground directly below it; and
+- the spot is not in water.
+
+Return spots are fixed, on flat ground and at least 10 studs from any hazard, so this should always pass. If it fails, the server places the character again once. If it fails again, the server logs an error and loads a new character at the recovery point (section 6.4).
+
+**What each answer from the device leads to**
+
+| Device's answer | Result |
+|---|---|
+| **Ground has loaded, not paused** | The wait ends early, then step 6 runs |
+| **No answer within 5 s** | The wait ends, then step 6 runs. A short "Loading" message stays on screen until the device has loaded the ground |
+| **Says "loaded" when it is not** | The wait ends early. Only that player is affected: Roblox may pause them, or they fall and step 7 recovers them again |
+| **Never answers on purpose** | The player gains nothing and waits the full 5 s |
+| **Late answer from an earlier recovery** | Ignored. The question carries the recovery number and the answer must repeat it. The number is only a label for matching replies, not a secret or proof |
+| **Answer outside step 5** | Ignored |
+
+**How Roblox's pause helps.** With the PauseOutsideLoadedArea setting, Roblox pauses a character when any part of it is outside the area its device has loaded [Doc 23]. This matters **after** release: a player whose ground is missing should freeze in place instead of falling [Test]. GameplayPaused, the value that reports this, is set by the device and copied to the server [Doc 14]. The server therefore treats it as a hint, like the device's answer.
+
+**Known limit [Limit].** The server can guarantee that the return spot is safe in its own copy of the world. It cannot know for certain what a device has loaded. A player on a very slow device could still be released early and fall. Roblox's pause and step 7 handle that. A fall after step 7 is covered by the normal rules: water starts another recovery, and falling off the map causes a respawn. Neither counts as a recovery, because the package is already parked.
+
+**Why the time limits stay**
 - The loading request gives **no result and no guarantee**, and Roblox abandons it when the device is low on memory [Doc 14]. Finishing step 2 is therefore never treated as "loaded".
-- Moving first and confirming second helps, because Roblox loads the area nearest the character with the highest priority [Doc 18].
-- The device's report can only end the player's own protection early. A false or late one risks nothing except that player landing badly.
-- The server uses its own timer as well as the request's limit, so nothing waits forever. The longest possible hold is about 8 s. We expect about a second on most devices, because the whole island is well inside Roblox's default 1,024-stud loading distance [View, Test].
-
-**If the area never loads:** the player is released at the return spot anyway, with a short "Loading" message. Two protections remain:
-- **Roblox's own pause.** With the PauseOutsideLoadedArea setting, Roblox pauses a character that is not in a loaded area [Doc 23], so it should wait instead of falling [Test].
-- **No penalty.** The package is already parked, so the player is not carrying it. Falling again starts a new recovery that counts 0.
+- Moving first and asking second helps, because Roblox loads the area nearest the character with the highest priority [Doc 18].
+- The server also uses its own timer, so nothing waits forever. The longest hold is about 8 s. We found nothing in the documentation that makes 5 s unsuitable. We expect about a second on most devices, because the whole island is well inside Roblox's default 1,024-stud loading distance [View, Test].
+- An anchored character cannot fall or be pushed, and belongs to the server [Doc 1]. Anchoring the root part holds the whole body [Doc 2].
 
 We do not send the player to a different place, because the approved spec says they return to the last checkpoint. If tests show players still falling, the next option is to make only the small return pads always present (section 12).
 
@@ -413,25 +434,42 @@ We do not send the player to a different place, because the approved spec says t
 
 **The Deliver again button** uses the same steps to return the player to the depot. It never counts as a recovery.
 
-**Late position updates:** Roblox does not document what happens to a player's updates already in transit when their character is anchored and moved. Step 7 exists for this reason [Test].
+**Late position updates:** Roblox does not document what happens to a player's updates already in transit when their character is anchored and moved. Step 7 also covers this [Test].
 
-### 6.4 Respawning after a reset
+### 6.4 First spawn and respawning
 
-Roblox's respawn setting accepts only a **SpawnLocation** object, not a position [Doc 14]. Version 0.3 did not make this clear.
+Roblox's respawn setting accepts only a **SpawnLocation** object, not a position [Doc 14].
 
-| Option | For | Against |
+**Four SpawnLocations** are used: one at the depot and one at each checkpoint's approved return spot. This does not change the world layout. Each is in the world, anchored, enabled and neutral, so any player can use it [Doc 14, Doc 20]. The switch-team-on-touch option stays off. The default 10 s force field [Doc 20] is set to 0, because nothing here needs it.
+
+**The problem with the first spawn.** By default, Roblox loads a character as soon as a player joins. If the respawn setting is still empty at that moment, Roblox picks a random eligible SpawnLocation [Doc 20], which could be a checkpoint. We found no documented promise that a script can set it first.
+
+| Option | Assessment |
+|---|---|
+| **A. Turn off automatic loading, set the depot, then load the character** | **Chosen.** The order is certain, because no character exists until the server asks for one. Roblox documents this setup, with examples [Doc 14] |
+| **B. Keep automatic loading and set the depot when the player joins** | Less to manage, but depends on unconfirmed timing |
+| **C. Keep automatic loading and move the character if it appears in the wrong place** | The player may see the wrong place first. Roblox also announces a new character **before** moving it to its spawn [Doc 14], so an early move could be undone |
+| **D. Enable the checkpoint SpawnLocations only once they are reached** | The setting is shared by everyone on the server, so one player's checkpoint could affect another's spawn |
+
+**The cost of option A:** with automatic loading off, Roblox no longer respawns anyone, so the server must do it after every death [Doc 14]. One small routine in RecoveryService handles both cases. It uses Roblox's own SpawnLocations and loading call, not a custom spawning system.
+
+**The loading routine**
+
+| Step | First spawn | After a death or reset |
 |---|---|---|
-| **A. A SpawnLocation at each recovery point** | Built into Roblox; the character appears in the right place; only one setting to update | Four extra objects to configure |
-| **B. Load the character, then move it ourselves** | Any position can be used | Roblox announces a new character **before** moving it to its spawn [Doc 14], so moving it too early could be undone. We would need to wait and check, and the player might briefly appear elsewhere |
+| **1. Start** | The player joins, or is already present when the server script starts | The section 4.8 cleanup runs first |
+| **2. One at a time** | If a load is already waiting or running for this player, stop | Same |
+| **3. Prepare** | None | Wait 5 s, the same as Roblox's default delay [Doc 26]. During this time, request loading around the recovery point with a 3 s limit |
+| **4. Set the spawn** | Set the respawn setting to the **depot** | Set it to the player's **current recovery point** |
+| **5. Load** | If the player is still in the game, load the character | Same |
+| **6. Confirm** | Once the server sees the living character near the correct spot, turn on pickups and water checks | Same |
 
-**Chosen: option A for respawns.** Ordinary recoveries use section 6.3, which moves the living character.
-
-- **Four SpawnLocations:** one at the depot and one at each checkpoint's approved return spot. This does not change the world layout.
-- **Settings:** in the world, anchored, enabled and neutral, so any player can use them [Doc 14, Doc 20]. The switch-team-on-touch option stays off. The default 10 s force field [Doc 20] is set to 0, because nothing here needs it.
-- **Changing the respawn point:** RecoveryService sets it to the depot when a player joins and when a run starts or ends. It changes it when a checkpoint raises the recovery point. Touching a SpawnLocation does nothing by itself.
-- **It must always be set.** Without it, Roblox picks a random eligible spawn [Doc 20], which could be a checkpoint. Roblox's own example sets it as each player joins [Doc 14], but does not promise this happens before the first character appears [Test].
-
-**Respawn sequence:** the cleanup in section 4.8 runs first. While Roblox's normal respawn delay passes (5 s by default [Doc 26]), the server requests loading around the recovery point with a 3 s limit. After the respawn, the server checks that the character is near the recovery point. If it is not there within 3 s, the server uses section 6.3 to move it, without counting a recovery. Pickups and water checks stay off until it arrives.
+- **Step 2 matters:** loading a new character removes the old one, which could otherwise look like another reset and start a second load.
+- **Choosing the point in step 4, just before loading,** means a run that ends during the 5 s wait cannot send the player to an old checkpoint.
+- **RecoveryService also updates the setting** when a checkpoint raises the recovery point and when a run starts or ends. Touching a SpawnLocation does nothing by itself.
+- **Wrong place:** if the character is not near the correct spot within 3 s, the server moves it using section 6.3, without counting a recovery. This should not happen, and is logged.
+- **Failed load:** if there is no living character 10 s after loading was requested, log it and try once more. Without automatic loading, a player could otherwise be left without a character [Test].
+- **Interface:** the game's on-screen interface is not copied to a player until their first character loads [Doc 27]. The first load therefore starts as soon as the player joins.
 
 ## 7. Completing a delivery
 
@@ -471,12 +509,13 @@ Moving obstacles run on a repeating cycle and use tags, so new copies need no ne
 | To server | Request drop | Sender must be the holder |
 | To server | Report knocked loose | Sender must be the holder; ends the hold only and is never treated as proof (section 4.6) |
 | To server | Request Return Package, naming the package | Checks section 6.2 |
-| To server | Recovery area has loaded | Used only to end that player's own protection early (section 6.3) |
+| To server | Answer: recovery area has loaded | Must match the current recovery. Can only shorten that player's own wait; never proof (section 6.3) |
 | To server | Request new run | Current contract must be COMPLETED |
 | To player | Contract, package or checkpoint changed | Not applicable |
 | To player | Recovery started, delivery result, request refused | Not applicable |
+| To player | Question: has the recovery area loaded? | Not applicable |
 
-Players never send positions, times, stars, coins or "I delivered it". The package named in a request must match the server's record of the sender's current contract. Package versions, recovery numbers and other internal values are never sent to players as proof of anything.
+Players never send positions, times, stars, coins or "I delivered it". The package named in a request must match the server's record of the sender's current contract. Package versions, recovery numbers and other internal values are never accepted from players as proof of anything. The recovery number is sent once, only so that a late answer can be recognized and ignored (section 6.3).
 
 **Messages to players may arrive before the object they mention,** or the object may never load [Doc 19]. Devices must handle a missing object, and messages include any position needed for markers.
 
@@ -546,6 +585,8 @@ No test has been run. Lag tests use Studio's Network Simulator, which adds delay
 |---|---|
 | **Carry method** | The section 5.6 measures are met |
 | **Pickup** | A pickup from the full 8 studs, facing away, is not dropped at once. Repeat while running away at 200 ms delay, and record the greatest distance |
+| **First spawn** | Every new player first appears at the depot, never at a checkpoint. Repeat 50 joins, including the first player on a new server and with heavy delay |
+| **Respawn** | Every death or reset leads to exactly one new character, at the current recovery point. A run that ends during the wait leads to the depot |
 | **Attaching** | Placing the package in the delivery zone or a checkpoint during the first second does nothing except release it |
 | **Distance limit** | A loose package can roll or be pushed more than 14 studs from everyone without being moved back, and can still be delivered |
 | **Message flood** | Hundreds of requests per second change nothing and do not slow the game |
@@ -564,9 +605,9 @@ No test has been run. Lag tests use Studio's Network Simulator, which adds delay
 |---|---|---|
 | 1 | **Pickup and drop together.** Send both from one player in the same instant, in both orders, many times. Send competing pickups from two connections | Never two holders, two packages or a package stuck between states. Each request is fully accepted or fully refused |
 | 2 | **Old work after a new run.** Start the 2 s package wait, a player recovery and an attach timer; then end the run and start another before each finishes | None changes the new contract, package, recovery count or character |
-| 3 | **Recovery while loading.** Recover with loading distance at its 64-stud minimum, with heavy delay, and on a low-memory phone | The player never falls through the ground. Protection always ends within about 8 s. The recovery counts once |
+| 3 | **Recovery while loading.** Recover with loading distance at its 64-stud minimum, with heavy delay, and on a low-memory phone | The player never stays below the return spot. Protection always ends within about 8 s. The recovery counts once. Repeat with the device's answer missing, false, late and from an earlier recovery: only that player's wait changes |
 | 4 | **Reset while attaching** | One ordinary drop, 0 recoveries, one respawn at the recovery point, and the package can be picked up again |
-| 5 | **Reset during recovery.** Reset at each step of section 6.3 and during the 2 s package wait | One respawn at the right place. The old recovery stops. The package recovery finishes and counts once |
+| 5 | **Reset during recovery.** Reset at each step of section 6.3 and during the 2 s package wait. Also complete the delivery and press Deliver again during a recovery | The player is never left frozen. After a reset: one respawn at the right place. The old recovery stops. The package recovery finishes and counts once |
 | 6 | **Ordinary drops** while standing, running, jumping, turning and riding the platform | Never rises after release. First landing is within 6 studs of the release point on level ground. Slide distance is recorded. On the platform, distance is measured relative to it |
 | 7 | **Knock-loose spin and impact.** Hit at several bar speeds, on flat ground, against walls and mid-jump | Spin and speed stay within limits after release. It looks like a knock, not a launch. Landing and slide distances are recorded |
 | 8 | **Two players** | See section 13.3 |
@@ -645,7 +686,7 @@ Checked on 23 December 2026.
 - **Doc 11:** [Remote events and callbacks](https://create.roblox.com/docs/scripting/events/remote) for ordering, and [RemoteEvent](https://create.roblox.com/docs/reference/engine/classes/RemoteEvent) for limits
 - **Doc 12:** [Securing the client-server boundary](https://create.roblox.com/docs/scripting/security/client-server-boundary)
 - **Doc 13:** [Mover constraints](https://create.roblox.com/docs/physics/mover-constraints), for how mechanisms are described
-- **Doc 14:** [Player](https://create.roblox.com/docs/reference/engine/classes/Player), for loading requests, respawn location, pause state and character loading order
+- **Doc 14:** [Player](https://create.roblox.com/docs/reference/engine/classes/Player), for loading requests, respawn location, pause state, character loading order and the documented examples of manual character loading
 - **Doc 15:** [HumanoidStateType](https://create.roblox.com/docs/reference/engine/enums/HumanoidStateType), for swimming
 - **Doc 16:** [Server-side detection](https://create.roblox.com/docs/scripting/security/server-side-detection)
 - **Doc 17:** [AlignOrientation](https://create.roblox.com/docs/reference/engine/classes/AlignOrientation)
@@ -657,7 +698,8 @@ Checked on 23 December 2026.
 - **Doc 23:** [StreamingIntegrityMode](https://create.roblox.com/docs/reference/engine/enums/StreamingIntegrityMode), for pausing in unloaded areas
 - **Doc 24:** [SLIM](https://create.roblox.com/docs/workspace/streaming/slim), for lightweight distant models
 - **Doc 25:** [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes), including the Network Simulator and multi-client tests
-- **Doc 26:** [Humanoid](https://create.roblox.com/docs/reference/engine/classes/Humanoid) and [Players](https://create.roblox.com/docs/reference/engine/classes/Players), for death events, jump height and respawn delay
+- **Doc 26:** [Humanoid](https://create.roblox.com/docs/reference/engine/classes/Humanoid) and [Players](https://create.roblox.com/docs/reference/engine/classes/Players), for death events, jump height, respawn delay and automatic character loading
+- **Doc 27:** [Players guide](https://create.roblox.com/docs/players), for when the interface is copied to a player
 - [Input Action System](https://create.roblox.com/docs/input/input-action-system)
 
 **Official announcements:** [Server Authority release](https://devforum.roblox.com/t/full-release-ship-fair-and-competitive-games-with-server-authority/4727993) and [Script Sync release](https://devforum.roblox.com/t/full-release-studio-script-sync/4688454). 
@@ -680,3 +722,4 @@ No official guidance was found on characters riding physics-driven platforms, so
 | 0.2 | 23 December 2026 | Sections 4 and 5 rewritten after an ownership and carrying review. The server now owns the package whenever it is not carried, replacing lingering and automatic ownership. Added hold IDs, parked and loose physics, server backstops, a pickup grace period, a release speed limit and measurable carry tests. Related updates in sections 2, 6 to 11 and 13 to 16. Confirmed gameplay decisions unchanged |
 | 0.3 | 23 December 2026 | Full review of version 0.2. **Fixed:** a gap that let a cheater deliver during the pickup grace period; release speeds that allowed a throw of about 12 studs; the 16-stud correction, now a 14-stud limit that returns the package to its last valid position. **Simplified:** players no longer send hold IDs; substates folded into four states; fewer always-loaded objects. **Clarified:** what the grace period suspends, ownership order, knock-loose limits, recovery counting, rate limits and rigid-hold targets. Affects sections 2 to 16. No approved gameplay decision changed |
 | 0.4 | 23 December 2026 | Targeted revision after an independent review. **Corrected:** respawning uses SpawnLocation objects (6.4); player recovery protects the player and confirms loading before release (6.3); message ordering limits, with a package version replacing the hold number (4.2). **Clarified:** drop and knock-loose physics, with a new spin limit (4.5); where the 14-stud limit applies (4.4); character reset cleanup (4.8); streaming modes, with the lighthouse no longer always loaded (12); two-player test roles (13.3). **Added:** decision status table, ten timing and safety tests (13.2) and four open questions (14). Related edits in sections 1 to 3, 5 and 7 to 16. Existing numerical values and approved gameplay decisions are unchanged |
+| 0.5 | 23 December 2026 | Final clarification of two points. **6.3:** the server alone completes a recovery, using its own safety check; the device's answer only shortens the wait; missing, false and late answers are defined; the role and limits of Roblox's pause are explained. **Fixed:** a contract change during a recovery could have left the player frozen. Time limits unchanged. **6.4:** automatic character loading is turned off, so the depot is always set before the first spawn, and one small server routine handles later respawns. Matching edits in sections 2, 9, 13 and 16. The rest of the architecture, existing values and approved gameplay decisions are unchanged |
